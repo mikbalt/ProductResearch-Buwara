@@ -1,69 +1,56 @@
 import Image from "next/image";
-import styles from "./page.module.css";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { imageUrl } from "@/lib/supabase/env";
+import { serverSupabase } from "@/lib/supabase/server";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+// The collage. It reads product names, descriptions and images only, never results.
+export default async function CollagePage() {
+  const supabase = await serverSupabase();
+  const [{ data: isAdmin }, { data: isPublic }] = await Promise.all([
+    supabase.rpc("is_admin"),
+    supabase.rpc("collage_is_public"),
+  ]);
+  if (!isPublic && !isAdmin) redirect("/login");
+
+  const { data: products, error } = await supabase
+    .from("products")
+    .select("id, slug, name, description, product_images(path, position)")
+    .order("created_at", { ascending: false })
+    .order("position", { referencedTable: "product_images" });
+  if (error) throw new Error(error.message);
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <main>
+      <header className="bar">
+        <h1>Products</h1>
+        <Link href="/admin">{isAdmin ? "Admin" : "Admin login"}</Link>
+      </header>
+      {products.length === 0 && <p>No products yet.</p>}
+      <ul className="collage">
+        {products.map((product) => (
+          <li key={product.id} className="card">
+            <Link href={`/s/${product.slug}`}>
+              <div className="mosaic">
+                {product.product_images.map((image, index) => (
+                  <Image
+                    key={image.path}
+                    src={imageUrl(image.path)}
+                    alt={`${product.name}, image ${index + 1}`}
+                    width={600}
+                    height={600}
+                    unoptimized
+                  />
+                ))}
+              </div>
+              <h2>{product.name}</h2>
+            </Link>
+            <p className="prewrap">{product.description}</p>
+          </li>
+        ))}
+      </ul>
+    </main>
   );
 }
