@@ -18,11 +18,14 @@ Images go in the `product-images` Storage bucket.
 | Path | Holds |
 | --- | --- |
 | `src/app` | pages: `/` collage, `/s/[slug]` survey, `/login`, `/admin` |
-| `src/fonts`, `src/images` | Forta font (SIL OFL), logos and illustrations; not used by any page yet |
+| `src/app/fonts`, `public/images` | Forta font (SIL OFL), logos and illustrations; not used by any page yet |
 | `src/components`, `src/lib` | UI pieces; helpers, types, Supabase clients (`src/lib/supabase`) |
 | `supabase/migrations`, `supabase/seed.sql` | schema and access rules; local demo data |
 | `tests` | Vitest, including access-rule tests against the local database |
 | `scripts` | `create-admin.mjs`, `dev-hosted.mjs` |
+
+Assets: fonts go in `src/app/fonts/` and load with `next/font/local`; images go in `public/images/`,
+are served at `/images/<path>` and work with `next/image` (anyone can open them).
 
 ## Environments
 
