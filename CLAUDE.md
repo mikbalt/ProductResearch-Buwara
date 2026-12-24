@@ -29,10 +29,10 @@ Images go in the `product-images` Storage bucket.
 - **Local:** Docker, then `npx supabase start`. `npm run dev` reads `.env.local`.
 - **Hosted dev:** `npm run dev:hosted`. `scripts/dev-hosted.mjs` loads `.env.hosted.local`.
   Do not use `node --env-file`: Next copies it into `NODE_OPTIONS`, which fails on Node 26.
-- **Production:** https://product-research-bybuwara.vercel.app. Vercel is meant to auto-deploy
-  `main` of `mikbalt/ProductResearch-Buwara` (a **public** GitHub repo); check in Vercel that a
-  push really deployed. `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are
-  inlined at build time: after changing them in Vercel, redeploy.
+- **Production:** https://product-research-bybuwara.vercel.app, built by Vercel from the
+  `production` branch of `mikbalt/ProductResearch-Buwara` (a **public** GitHub repo).
+  `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are inlined at build time:
+  after changing them in Vercel, redeploy.
 - **Supabase hosted:** project "Mokha's Project", ref `bhalxdedelsnrfrpxtkh`
   (https://bhalxdedelsnrfrpxtkh.supabase.co). Signups off, Site URL = the Vercel URL,
   redirect URL `http://localhost:3000/**`.
@@ -64,6 +64,14 @@ confirmation off, MFA off, and more). Change hosted auth settings in the dashboa
   `git config user.name mokhataq && git config user.email ikbaltaqyudin@gmail.com`
 - No `Co-Authored-By` or any AI attribution in commits or PRs.
 - Normal push to `main`. No force push without the owner's OK.
+
+## Branches and releases
+
+- `main` is development. Vercel only makes protected preview deployments from it.
+- `production` is the live site. The owner sets it as Vercel's Production Branch.
+- Release only when the owner asks, as a fast-forward with no force:
+  `git fetch origin && git push origin main:production`, then check that the live site
+  deployed and `/` and `/login` work. Never push to `production` otherwise.
 
 ## Checks before push
 
