@@ -53,6 +53,12 @@ export async function setDecision(id: string, formData: FormData) {
   finish(`/admin/products/${id}/results`, error);
 }
 
+export async function deleteResponse(productId: string, responseId: string) {
+  const supabase = await requireAdmin();
+  const { error } = await supabase.from("responses").delete().eq("id", responseId);
+  finish(`/admin/products/${productId}/results`, error);
+}
+
 export async function deleteImage(productId: string, imageId: string, path: string) {
   const supabase = await requireAdmin();
   const { error } = await supabase.from("product_images").delete().eq("id", imageId);

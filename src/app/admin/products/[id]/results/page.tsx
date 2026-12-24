@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BarChart } from "@/components/bar-chart";
+import { ConfirmButton } from "@/components/confirm-button";
+import { formatNumber } from "@/lib/number";
 import { countAnswers, numberSummary } from "@/lib/stats";
 import { requireAdmin } from "@/lib/supabase/server";
 import { DECISIONS, type AnswerValue, type Decision, type Question } from "@/lib/types";
-import { setDecision } from "../../../actions";
+import { deleteResponse, setDecision } from "../../../actions";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> };
 
@@ -20,9 +22,8 @@ const when = new Intl.DateTimeFormat("en-GB", {
   timeStyle: "short",
   timeZone: "Asia/Jakarta",
 });
-const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const show = (value: AnswerValue | undefined) =>
-  value === undefined ? "—" : typeof value === "number" ? number.format(value) : [value].flat().join(", ");
+  value === undefined ? "—" : typeof value === "number" ? formatNumber(value) : [value].flat().join(", ");
 
 export default async function Results({ params, searchParams }: Props) {
   const [{ id }, { error }] = await Promise.all([params, searchParams]);
@@ -114,7 +115,7 @@ export default async function Results({ params, searchParams }: Props) {
                     ).map(([label, value]) => (
                       <div key={label}>
                         <dt>{label}</dt>
-                        <dd>{number.format(value)}</dd>
+                        <dd>{formatNumber(value)}</dd>
                       </div>
                     ))}
                   </dl>
@@ -122,7 +123,7 @@ export default async function Results({ params, searchParams }: Props) {
                   <BarChart
                     bars={[...new Set(values as number[])]
                       .sort((a, b) => a - b)
-                      .map((n) => ({ label: number.format(n), count: values.filter((v) => v === n).length }))}
+                      .map((n) => ({ label: formatNumber(n), count: values.filter((v) => v === n).length }))}
                   />
                 </>
               )}
@@ -151,6 +152,11 @@ export default async function Results({ params, searchParams }: Props) {
                   </div>
                 ))}
               </dl>
+              <form action={deleteResponse.bind(null, id, response.id)}>
+                <ConfirmButton message={`Delete response #${index + 1}? This cannot be undone.`}>
+                  Delete response
+                </ConfirmButton>
+              </form>
             </details>
           ))}
         </section>

@@ -113,10 +113,14 @@ editing the first one.
 
 ## Good to know
 
-- **Questions lock after the first answer**, including your own test answer. Test on a
-  throwaway product, or delete the test answer in the SQL editor:
-  `delete from public.responses where id = '<id>';`
-- One person can submit more than once. There is no login to tell respondents apart.
+- **Questions lock after the first answer**, including your own test answer. Delete the
+  test answers on the results page (open a response, then "Delete response"). Once a
+  product has no responses its questions unlock. Deleting cannot be undone.
+- **Submissions are unlimited.** There is no login to tell respondents apart, so one
+  person can answer many times. Delete unwanted responses on the results page.
+- Number answers are read the Indonesian way: `25.000` is twenty-five thousand and
+  `25,5` is twenty-five and a half. The form shows how it read the number and refuses
+  other formats such as `25.5`.
 - The app has no button to delete a product, so research history is kept. To delete one,
   remove its row in `public.products` (answers go with it) and its folder in Storage.
 - Image files are in a public bucket: anyone who has an image's URL can open it, even
