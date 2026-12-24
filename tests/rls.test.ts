@@ -66,6 +66,12 @@ const count = async (table: string, column: string, value: string) => {
   return res.count;
 };
 
+const responseId = async (productId: string) => {
+  const res = await service.from("responses").select("id").eq("product_id", productId).single();
+  if (res.error) throw res.error;
+  return res.data.id as string;
+};
+
 let answered: Awaited<ReturnType<typeof makeProduct>>;
 
 beforeAll(async () => {
@@ -98,6 +104,11 @@ describe.each([
     await client().from("products").delete().eq("id", answered.id);
     const after = await service.from("products").select("name, survey_open").eq("id", answered.id).single();
     expect(after.data).toEqual({ name: answered.slug, survey_open: true });
+  });
+
+  it("cannot delete a response", async () => {
+    await client().from("responses").delete().eq("id", (await responseId(answered.id)));
+    expect(await count("responses", "product_id", answered.id)).toBe(1);
   });
 
   it("cannot change questions", async () => {
@@ -140,6 +151,33 @@ describe("admin", () => {
   it("reads responses and answers", async () => {
     const res = await admin.from("responses").select("name, answers(value)").eq("product_id", answered.id);
     expect(res.data).toEqual([{ name: "Sari", answers: [{ value: "Yes" }] }]);
+  });
+
+  it("cannot store an over-long text even by writing the table directly", async () => {
+    const p = await makeProduct();
+    const response = await service.from("responses").insert({ product_id: p.id }).select("id").single();
+    const res = await service
+      .from("answers")
+      .insert({ response_id: response.data!.id, question_id: p.q.text, value: "x".repeat(2001) });
+    expect(res.error?.message).toMatch(/answers_value_size/);
+  });
+
+  it("deletes a single response, and questions unlock once none are left", async () => {
+    const p = await makeProduct();
+    for (const name of ["first", "second"]) {
+      expect((await submit(anon, p.slug, { [p.q.choice]: "Yes" }, name)).error).toBeNull();
+    }
+    const rows = await admin.from("responses").select("id").eq("product_id", p.id).order("created_at");
+    const [first, second] = rows.data!.map((r) => r.id as string);
+    const edit = () => admin.from("questions").update({ prompt: "changed" }).eq("id", p.q.choice);
+
+    expect((await admin.from("responses").delete().eq("id", first)).error).toBeNull();
+    expect(await count("responses", "product_id", p.id)).toBe(1);
+    expect(await count("answers", "response_id", first)).toBe(0);
+    expect((await edit()).error?.message).toMatch(/locked/);
+
+    expect((await admin.from("responses").delete().eq("id", second)).error).toBeNull();
+    expect((await edit()).error).toBeNull();
   });
 
   it("sets a decision", async () => {
@@ -228,6 +266,8 @@ describe("survey", () => {
     ["a fractional scale", { choice: "Yes", scale: 2.5 }],
     ["text where a number belongs", { choice: "Yes", number: "cheap" }],
     ["an over-long text", { choice: "Yes", text: "x".repeat(2001) }],
+    ["a short text padded past the limit", { choice: "Yes", text: "x" + " ".repeat(3000) }],
+    ["a text of only newlines and tabs", { choice: "Yes", text: "\n\t\n" }],
     ["an unknown question", { choice: "Yes", [randomUUID()]: "x" }],
   ])("rejects %s and saves nothing", async (_label, answers) => {
     const p = await makeProduct();
