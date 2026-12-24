@@ -28,6 +28,18 @@ ADMIN_EMAIL=admin@buwara.test ADMIN_PASSWORD='pick-a-long-one' npm run admin:cre
 npm run dev
 ```
 
+## Switch between local and hosted
+
+| Command | Database | Values come from |
+| --- | --- | --- |
+| `npm run dev` | local | `.env.local` |
+| `npm run dev:hosted` | hosted | `.env.hosted.local`, which overrides `.env.local` |
+
+Create `.env.hosted.local` (ignored by Git) with the project URL and publishable key from
+Project Settings > API, under the two names in `.env.example`. To go back to local, stop
+the server and run `npm run dev`. Next.js runs one dev server per folder, so stop one
+before starting the other. `build` and `start` use `.env.local`.
+
 ## Checks
 
 ```sh
